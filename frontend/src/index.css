@@ -1,0 +1,26 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { scroll-behavior: smooth; }
+  body {
+    @apply bg-[#0a0a0c] text-white;
+    background: radial-gradient(circle at 0% 0%, #1e1b4b 0%, #0a0a0c 50%);
+  }
+}
+
+@layer components {
+  .glass-card {
+    @apply bg-white/[0.03] backdrop-blur-xl border border-white/10 rounded-3xl shadow-2xl;
+  }
+  
+  .input-field {
+    @apply w-full bg-white/5 border border-white/10 rounded-xl py-3.5 pl-10 pr-4 focus:outline-none focus:border-crypto-purple transition-all placeholder:text-gray-700;
+  }
+
+  .neon-button {
+    @apply bg-gradient-to-r from-crypto-purple to-crypto-blue py-4 rounded-xl font-bold 
+           hover:shadow-[0_0_30px_rgba(139,92,246,0.4)] hover:opacity-90 transition-all;
+  }
+}

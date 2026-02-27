@@ -1,0 +1,11 @@
+fastapi
+uvicorn[standard]
+motor
+pydantic[email]
+python-dotenv
+python-jose[cryptography]
+bcrypt
+python-multipart
+slowapi
+pyotp
+qrcode
