@@ -1,10 +1,10 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from app.routes import auth  # Import your new auth router
+from app.routes import auth
 
 app = FastAPI(title="CryptoLegacy API")
 
-# Allow Frontend to communicate with Backend
+# Updated CORS to strictly permit your frontend address
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173"], 
@@ -13,7 +13,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Include Routers
+# Include Authentication Routes
 app.include_router(auth.router)
 
 @app.get("/")

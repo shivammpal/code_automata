@@ -3,8 +3,20 @@ from app.models.user import UserCreate
 from app.core.security import get_password_hash, verify_password, create_access_token
 from app.core.config import db
 from datetime import datetime
+from pydantic import BaseModel, Field
+from typing import List
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
+
+class WalletLink(BaseModel):
+    email: str
+    wallet_address: str
+
+# 1. Define the Nominee Structure
+class Nominee(BaseModel):
+    name: str
+    wallet_address: str
+    share_percentage: int = Field(..., ge=1, le=100) # Must be 1-100%
 
 @router.post("/register", status_code=status.HTTP_201_CREATED)
 async def register(user: UserCreate):
@@ -53,4 +65,52 @@ async def login(user_credentials: UserCreate): # Using UserCreate for email/pass
         "access_token": access_token, 
         "token_type": "bearer",
         "email": user["email"]
+    }
+
+@router.post("/link-wallet")
+async def link_wallet(data: WalletLink):
+    user = await db["users"].find_one({"email": data.email})
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    # Update the user document with the wallet address
+    await db["users"].update_one(
+        {"email": data.email},
+        {"$set": {"wallet_address": data.wallet_address}}
+    )
+    return {"message": "Wallet linked successfully to protocol identity"}
+
+# 2. Add the Endpoint to save Nominees
+@router.post("/add-nominee")
+async def add_nominee(email: str, nominee: Nominee):
+    user = await db["users"].find_one({"email": email})
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    # Add nominee to the user's array in MongoDB
+    await db["users"].update_one(
+        {"email": email},
+        {"$push": {"nominees": nominee.dict()}}
+    )
+    return {"message": f"Nominee {nominee.name} successfully registered to protocol"}
+
+# 3. Add Endpoint to fetch Nominees
+@router.get("/nominees")
+async def get_nominees(email: str):
+    user = await db["users"].find_one({"email": email})
+    return {"nominees": user.get("nominees", [])}
+
+@router.get("/check-protocol/{owner_wallet}")
+async def check_protocol_status(owner_wallet: str):
+    # Find the user by their connected wallet address
+    user = await db["users"].find_one({"wallet_address": owner_wallet})
+    if not user:
+        raise HTTPException(status_code=404, detail="Protocol not found for this address")
+    
+    # In a real scenario, we would also call the Smart Contract here 
+    # to see if 'isUserInactive()' returns true.
+    return {
+        "owner": user["email"],
+        "nominees_count": len(user.get("nominees", [])),
+        "status": "Monitoring"
     }
