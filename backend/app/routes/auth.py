@@ -5,6 +5,7 @@ from app.core.config import db
 from datetime import datetime
 from pydantic import BaseModel, Field
 from typing import List
+from fastapi import Query
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
@@ -13,10 +14,12 @@ class WalletLink(BaseModel):
     wallet_address: str
 
 # 1. Define the Nominee Structure
-class Nominee(BaseModel):
+class NomineeCreate(BaseModel):
+    email: str
     name: str
     wallet_address: str
-    share_percentage: int = Field(..., ge=1, le=100) # Must be 1-100%
+    share_percentage: int = Field(..., ge=1, le=100)
+    document_cid: str = ""
 
 @router.post("/register", status_code=status.HTTP_201_CREATED)
 async def register(user: UserCreate):
@@ -82,17 +85,23 @@ async def link_wallet(data: WalletLink):
 
 # 2. Add the Endpoint to save Nominees
 @router.post("/add-nominee")
-async def add_nominee(email: str, nominee: Nominee):
-    user = await db["users"].find_one({"email": email})
+async def add_nominee(data: NomineeCreate):
+    user = await db["users"].find_one({"email": data.email})
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
-    
-    # Add nominee to the user's array in MongoDB
+
+    nominee_data = {
+        "name": data.name,
+        "wallet_address": data.wallet_address,
+        "share_percentage": data.share_percentage
+    }
+
     await db["users"].update_one(
-        {"email": email},
-        {"$push": {"nominees": nominee.dict()}}
+        {"email": data.email},
+        {"$push": {"nominees": nominee_data}}
     )
-    return {"message": f"Nominee {nominee.name} successfully registered to protocol"}
+
+    return {"message": f"Nominee {data.name} registered successfully"}
 
 # 3. Add Endpoint to fetch Nominees
 @router.get("/nominees")

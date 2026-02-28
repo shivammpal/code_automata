@@ -21,7 +21,6 @@ export default function App() {
   const [isSyncing, setIsSyncing] = useState(false);
   const [searchAddress, setSearchAddress] = useState("");
   const [protocolStatus, setProtocolStatus] = useState(null);
-
   // Nominee Management State
   const [nominees, setNominees] = useState([]);
   const [nName, setNName] = useState("");
@@ -30,35 +29,61 @@ export default function App() {
 
   // --- 1. BLOCKCHAIN LOGIC (Phase 2) ---
 
-  const connectWallet = async () => {
+ const connectWallet = async () => {
   if (typeof window.ethereum !== 'undefined') {
     try {
-      // 1. Force MetaMask to open the account selection/permissions window
+
+      // 🔥 1️⃣ Force Hardhat Network FIRST
+      try {
+        await window.ethereum.request({
+          method: "wallet_switchEthereumChain",
+          params: [{ chainId: "0x7a69" }], // Hardhat = 31337
+        });
+      } catch (switchError) {
+        if (switchError.code === 4902) {
+          await window.ethereum.request({
+            method: "wallet_addEthereumChain",
+            params: [{
+              chainId: "0x7a69",
+              chainName: "Hardhat",
+              rpcUrls: ["http://127.0.0.1:8545"],
+              nativeCurrency: {
+                name: "ETH",
+                symbol: "ETH",
+                decimals: 18,
+              },
+            }],
+          });
+        }
+      }
+
+      // 🔥 2️⃣ Allow user to choose MetaMask account
       await window.ethereum.request({
         method: 'wallet_requestPermissions',
         params: [{ eth_accounts: {} }],
       });
 
-      // 2. After permission is granted, get the selected accounts
-      const accounts = await window.ethereum.request({ 
-        method: 'eth_accounts' 
+      // 🔥 3️⃣ Get selected account
+      const accounts = await window.ethereum.request({
+        method: 'eth_accounts'
       });
-      
+
       const address = accounts[0];
       setWalletAddress(address);
 
-      // 3. Link the NEWly selected wallet to the backend profile
+      // 🔥 4️⃣ Link to backend if logged in
       if (isAuthenticated && email) {
         await axios.post("http://localhost:8000/auth/link-wallet", {
           email: email,
           wallet_address: address
         });
       }
+
     } catch (err) {
-      console.error("User denied account access or error occurred");
+      console.error("Wallet connection failed:", err);
     }
   } else {
-    alert("MetaMask not detected. Please install the extension.");
+    alert("MetaMask not detected.");
   }
 };
 
@@ -85,11 +110,12 @@ export default function App() {
   const handleAddNominee = async (e) => {
     e.preventDefault();
     try {
-      await axios.post(`http://localhost:8000/auth/add-nominee?email=${email}`, {
-        name: nName,
-        wallet_address: nWallet,
-        share_percentage: parseInt(nShare)
-      });
+      await axios.post("http://localhost:8000/auth/add-nominee", {
+  email: email,
+  name: nName,
+  wallet_address: nWallet,
+  share_percentage: parseInt(nShare)
+});
       alert("Nominee registered.");
       setNName(""); setNWallet(""); fetchNominees();
     } catch (err) {
@@ -116,6 +142,19 @@ export default function App() {
       setIsSyncing(false);
     }
   };
+  const uploadToIPFS = async (file) => {
+  const formData = new FormData();
+  formData.append('file', file);
+
+  const res = await axios.post("https://api.pinata.cloud/pinning/pinFileToIPFS", formData, {
+    headers: {
+      'pinata_api_key': import.meta.env.VITE_PINATA_API_KEY, // Use env variable
+      'pinata_secret_api_key': import.meta.env.VITE_PINATA_SECRET_KEY, // Use env variable
+      "Content-Type": "multipart/form-data"
+    }
+  });
+  return res.data.IpfsHash; 
+};
 
   const checkProtocol = async () => {
     try {
