@@ -6,6 +6,10 @@ from datetime import datetime
 from pydantic import BaseModel, Field
 from typing import List
 from fastapi import Query
+import resend
+import os
+
+resend.api_key = os.getenv("RESEND_API_KEY")
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
@@ -20,6 +24,7 @@ class NomineeCreate(BaseModel):
     wallet_address: str
     share_percentage: int = Field(..., ge=1, le=100)
     document_cid: str = ""
+    status: str = "Pending"
 
 @router.post("/register", status_code=status.HTTP_201_CREATED)
 async def register(user: UserCreate):
@@ -85,23 +90,35 @@ async def link_wallet(data: WalletLink):
 
 # 2. Add the Endpoint to save Nominees
 @router.post("/add-nominee")
-async def add_nominee(data: NomineeCreate):
-    user = await db["users"].find_one({"email": data.email})
+async def add_nominee(email: str, nominee: NomineeCreate):
+    user = await db["users"].find_one({"email": email})
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
-
-    nominee_data = {
-        "name": data.name,
-        "wallet_address": data.wallet_address,
-        "share_percentage": data.share_percentage
-    }
-
+    
+    # Push the nominee with the "Pending" status to MongoDB
     await db["users"].update_one(
-        {"email": data.email},
-        {"$push": {"nominees": nominee_data}}
+        {"email": email},
+        {"$push": {"nominees": nominee.dict()}}
     )
 
-    return {"message": f"Nominee {data.name} registered successfully"}
+    # Send the email via Resend
+    try:
+        resend.Emails.send({
+            "from": "onboarding@resend.dev", # Use your verified domain in production
+            "to": nominee.email,
+            "subject": "Action Required: CryptoLegacy Nominee Invitation",
+            "html": f"""
+                <h3>Invitation to Join CryptoLegacy</h3>
+                <p>You have been added as a beneficiary by <strong>{email}</strong>.</p>
+                <p>In the event of their inactivity, you will have access to the inherited assets.</p>
+                <p>Please visit the dashboard to verify your identity.</p>
+            """
+        })
+    except Exception as e:
+        print(f"Email failed to send: {e}")
+        # We don't raise an error here so the nominee is still saved to DB
+
+    return {"message": "Nominee added and invitation sent"}
 
 # 3. Add Endpoint to fetch Nominees
 @router.get("/nominees")

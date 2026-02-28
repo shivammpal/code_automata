@@ -8,19 +8,147 @@
     @apply bg-[#0a0a0c] text-white;
     background: radial-gradient(circle at 0% 0%, #1e1b4b 0%, #0a0a0c 50%);
   }
+
+  /* Custom Scrollbar */
+  ::-webkit-scrollbar {
+    width: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #0a0a0c;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, #8b5cf6, #3b82f6);
+    border-radius: 4px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: linear-gradient(180deg, #a78bfa, #60a5fa);
+  }
 }
 
 @layer components {
   .glass-card {
     @apply bg-white/[0.03] backdrop-blur-xl border border-white/10 rounded-3xl shadow-2xl;
+    background: linear-gradient(135deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.02) 100%);
   }
   
   .input-field {
-    @apply w-full bg-white/5 border border-white/10 rounded-xl py-3.5 pl-10 pr-4 focus:outline-none focus:border-crypto-purple transition-all placeholder:text-gray-700;
+    @apply w-full bg-white/5 border border-white/10 rounded-xl py-3.5 pl-10 pr-4 focus:outline-none transition-all placeholder:text-gray-700;
+    @apply focus:border-crypto-purple focus:shadow-[0_0_20px_rgba(139,92,246,0.2)];
   }
 
   .neon-button {
-    @apply bg-gradient-to-r from-crypto-purple to-crypto-blue py-4 rounded-xl font-bold 
-           hover:shadow-[0_0_30px_rgba(139,92,246,0.4)] hover:opacity-90 transition-all;
+    @apply bg-gradient-to-r from-crypto-purple to-crypto-blue py-4 rounded-xl font-bold;
+    @apply hover:shadow-[0_0_30px_rgba(139,92,246,0.4)] hover:opacity-90 transition-all;
+    @apply active:scale-[0.98];
   }
+
+  /* Text Gradient */
+  .text-gradient {
+    @apply bg-clip-text text-transparent;
+    background-image: linear-gradient(135deg, #8b5cf6 0%, #3b82f6 50%, #06b6d4 100%);
+  }
+
+  /* Floating Animation */
+  .float {
+    animation: float 6s ease-in-out infinite;
+  }
+  
+  .float-delay-1 {
+    animation-delay: -2s;
+  }
+  
+  .float-delay-2 {
+    animation-delay: -4s;
+  }
+
+  /* Glow Effects */
+  .glow-purple {
+    box-shadow: 0 0 40px rgba(139, 92, 246, 0.3);
+  }
+  
+  .glow-blue {
+    box-shadow: 0 0 40px rgba(59, 130, 246, 0.3);
+  }
+
+  /* Gradient Border */
+  .gradient-border {
+    position: relative;
+    background: linear-gradient(#0a0a0c, #0a0a0c) padding-box,
+                linear-gradient(135deg, #8b5cf6, #3b82f6) border-box;
+    border: 2px solid transparent;
+  }
+
+  /* Feature Card Hover */
+  .feature-card {
+    @apply relative overflow-hidden;
+    transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  }
+  
+  .feature-card:hover {
+    transform: translateY(-8px);
+  }
+  
+  .feature-card::before {
+    content: '';
+    @apply absolute inset-0 opacity-0 transition-opacity duration-300;
+    background: linear-gradient(135deg, rgba(139,92,246,0.1) 0%, rgba(59,130,246,0.1) 100%);
+  }
+  
+  .feature-card:hover::before {
+    @apply opacity-100;
+  }
+
+  /* Step Number */
+  .step-number {
+    @apply w-12 h-12 rounded-full flex items-center justify-center text-xl font-bold;
+    background: linear-gradient(135deg, #8b5cf6, #3b82f6);
+  }
+
+  /* Animated Background Orbs */
+  .orb {
+    @apply absolute rounded-full blur-3xl opacity-20;
+    animation: orb-float 20s ease-in-out infinite;
+  }
+
+  /* Pulse Ring */
+  .pulse-ring {
+    @apply absolute rounded-full;
+    animation: pulse-ring 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+  }
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-20px); }
+}
+
+@keyframes orb-float {
+  0%, 100% { 
+    transform: translate(0, 0) scale(1);
+  }
+  33% { 
+    transform: translate(30px, -30px) scale(1.1);
+  }
+  66% { 
+    transform: translate(-20px, 20px) scale(0.9);
+  }
+}
+
+@keyframes pulse-ring {
+  0% {
+    transform: scale(0.8);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(2);
+    opacity: 0;
+  }
+}
+
+/* Grid Pattern Overlay */
+.grid-pattern {
+  background-image: 
+    linear-gradient(rgba(139, 92, 246, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(139, 92, 246, 0.03) 1px, transparent 1px);
+  background-size: 60px 60px;
 }
